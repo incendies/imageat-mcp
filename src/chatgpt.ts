@@ -20,7 +20,9 @@ import { z } from "zod";
 import { ImageATClient, ImageATError } from "./client.js";
 import {
   extractUrls,
+  fetchModelCatalog,
   isVideoUrl,
+  renderModelCatalog,
   pollOnce,
   videoStatusUrls,
   SERVER_VERSION,
@@ -208,30 +210,29 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
           .optional()
           .describe('How many variations, 1–4. Each one is charged. Ignored by "midjourney-v8", which always returns 4 for one charge.'),
         model: z
-          .enum([
-            "nano-banana-pro",
-            "nano-banana-2.1",
-            "nano-banana-2",
-            "gpt-image-2.5",
-            "gpt-image-2",
-            "midjourney-v8",
-            "kling-image-4",
-            "seedream-5.5",
-            "seedream-5.0-pro",
-            "krea-3",
-            "krea-2-large",
-          ])
+          .string()
           .optional()
           .describe(
-            'Image model. Default "nano-banana-pro" (best all-round, strong text rendering). "gpt-image-2.5" for precise ' +
-              'layouts and typography, "seedream-5.5" (cheapest, up to 10 references) or "seedream-5.0-pro" for photoreal scenes, "kling-image-4" (Kling Image 4.0) for sharp 2K/4K photoreal stills and identity-consistent edits, "krea-3" or "krea-2-large" for aesthetic/stylized art, ' +
-              '"midjourney-v8" (Midjourney V8.2) for painterly, art-directed looks: it always returns 4 images and takes ~2 minutes.',
+            'Image model id. Default "nano-banana-pro" (best all-round, strong text rendering). Common ids: ' +
+              '"gpt-image-2.6" (OpenAI GPT Image 2.6, newest; precise layouts and typography; outputFormat "gif" animates), ' +
+              '"gpt-image-2.6-sunburst" (slower, finer detail), "gpt-image-2.5", "gpt-image-2", ' +
+              '"nano-banana-2.1" (newest Nano Banana), "nano-banana-2", "seedream-5.5" (cheapest, up to 10 references), ' +
+              '"seedream-5.0-pro" (photoreal), "kling-image-4" (sharp 2K/4K photoreal, identity-consistent edits), ' +
+              '"krea-3" or "krea-2-large" (aesthetic/stylized art), "midjourney-v8" (Midjourney V8.2, painterly; always 4 images, ~2 minutes). ' +
+              "New models are added often: when the user names a model not listed here, call imageat_list_models and use its exact id.",
           ),
         quality: z
-          .enum(["low", "medium", "high"])
+          .enum(["low", "medium", "high", "xhigh", "max"])
           .optional()
-          .describe("GPT Image models only. Higher costs more credits."),
-        transparentBackground: z.boolean().optional().describe("gpt-image-2.5 only: return a cut-out PNG with no background."),
+          .describe('GPT Image models only. "xhigh" and "max" exist on gpt-image-2.5 and gpt-image-2.6. Higher costs more credits.'),
+        transparentBackground: z
+          .boolean()
+          .optional()
+          .describe("gpt-image-2.5 / gpt-image-2.6 only: return a cut-out PNG with no background."),
+        outputFormat: z
+          .enum(["png", "jpeg", "webp", "gif"])
+          .optional()
+          .describe('"gif" (gpt-image-2.6 only) returns one animated GIF from the prompt, or animates the reference image.'),
         referenceImage: fileRef.optional(),
         referenceImageUrls: z
           .array(httpUrl)
@@ -272,7 +273,7 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
       inputSchema: {
         prompt: z.string().min(1).describe("What happens in the video: subject, action, camera movement, style."),
         model: z
-          .enum(["veo", "veo-lite", "kling3", "seedance25", "seedance25-flash", "seedance2", "grok-1-5", "pixverse", "flux3", "flux3-max", "wan3", "kling4", "gemini-omni-12", "midjourney-v8"])
+          .string()
           .optional()
           .describe(
             'Video model. Default "veo" (cinematic, with sound). "seedance25" for long shots (4–30s) and keeping a face ' +
@@ -281,7 +282,8 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
               '"veo-lite" for cheaper drafts, "midjourney-v8" to animate ' +
               "a start image into 4 five-second clips (image-to-video only). " +
               '"kling4" (Kling 4.0) for the newest Kling: 3–30s at 720p/1080p from text, a start image or first/last frames. ' +
-              '"gemini-omni-12" (Google Gemini Omni Flash 1.2) for 3–15s with native audio up to 4K, 16:9 or 9:16.',
+              '"gemini-omni-12" (Google Gemini Omni Flash 1.2) for 3–15s with native audio up to 4K, 16:9 or 9:16. ' +
+              "New models are added often: when the user names a model not listed here, call imageat_list_models and use its exact id.",
           ),
         aspectRatio: z.enum(["16:9", "9:16", "1:1"]).optional(),
         duration: z
@@ -548,6 +550,37 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
         imageUrl: person,
         options: { cityName: city, photoShot: shot, cameraAngle },
       });
+    },
+  );
+
+  // ---- Catalog -------------------------------------------------------------
+
+  server.registerTool(
+    "imageat_list_models",
+    {
+      title: "List models",
+      description:
+        "List the image and video models imageat currently offers, newest first, with their exact ids. Use when the " +
+        "user asks which models are available, or names a model (such as a new version) that the generate tools " +
+        "don't mention; the live list is always more current than those descriptions.",
+      inputSchema: {
+        type: z.enum(["image", "video", "all"]).optional().describe('Filter by output type. Default "all".'),
+      },
+      outputSchema: {
+        models: z.array(z.object({ id: z.string(), type: z.enum(["image", "video"]), name: z.string() })),
+      },
+      annotations: READS,
+    },
+    async ({ type }) => {
+      try {
+        const models = await fetchModelCatalog(client, type ?? "all");
+        return {
+          content: [{ type: "text" as const, text: renderModelCatalog(models, false) }],
+          structuredContent: { models: models.map(({ id, type: kind, name }) => ({ id, type: kind, name })) },
+        };
+      } catch (e) {
+        return failure(e);
+      }
     },
   );
 

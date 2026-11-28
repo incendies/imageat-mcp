@@ -133,6 +133,56 @@ export function pollOnce(
   return client.get<VideoStatusResponse>(`/api/v1/videos/status?${params.toString()}`);
 }
 
+export interface CatalogModel {
+  id: string;
+  type: "image" | "video";
+  name: string;
+  description?: string;
+  configuration?: string;
+  price?: string;
+}
+
+/**
+ * The live model catalog (GET /api/v1/models/images + /videos, fed by data/api-docs-catalog.ts).
+ * Tool schemas take model ids as free strings and point here, so a model added to the
+ * catalog is callable from every MCP client without a new server release.
+ */
+export async function fetchModelCatalog(
+  client: ImageATClient,
+  type: "image" | "video" | "all" = "all",
+): Promise<CatalogModel[]> {
+  const kinds = type === "all" ? (["image", "video"] as const) : ([type] as const);
+  const lists = await Promise.all(
+    kinds.map(async (kind) => {
+      const res = await client.get<{ data?: Array<Record<string, unknown>> }>(`/api/v1/models/${kind}s`);
+      return (res.data ?? []).map(
+        (m): CatalogModel => ({
+          id: String(m.id),
+          type: kind,
+          name: String(m.name ?? m.id),
+          ...(typeof m.description === "string" ? { description: m.description } : {}),
+          ...(typeof m.configuration === "string" ? { configuration: m.configuration } : {}),
+          ...(typeof m.price === "string" ? { price: m.price } : {}),
+        }),
+      );
+    }),
+  );
+  return lists.flat();
+}
+
+export function renderModelCatalog(models: CatalogModel[], withPrice: boolean): string {
+  const section = (kind: "image" | "video", title: string) => {
+    const rows = models.filter((m) => m.type === kind);
+    if (!rows.length) return "";
+    const lines = rows.map((m) => {
+      const detail = [m.description ?? m.configuration, withPrice ? m.price : undefined].filter(Boolean).join(" · ");
+      return `- \`${m.id}\` — ${m.name}${detail ? `: ${detail}` : ""}`;
+    });
+    return `${title} (newest first):\n${lines.join("\n")}`;
+  };
+  return [section("image", "Image models"), section("video", "Video models")].filter(Boolean).join("\n\n");
+}
+
 /**
  * Build a tool result that includes the generated image inline (as an MCP image
  * content block) so the client can render a preview, plus the CDN URL(s) as text.
@@ -216,7 +266,8 @@ export async function createImageatServer(
               '"midjourney-v8" (Midjourney V8.2; every call returns 4 images for one charge and takes ~2 minutes; ' +
               'images[0] is re-imagined, images[1] is a style reference), ' +
               '"gpt-image-2" (OpenAI GPT Image 2), "kling-image-4" (Kling Image 4.0: 2K/4K, 1K renders at 2K, up to 10 references for the same face or style), "seedream-5.5" (ByteDance\'s newest Seedream: 1K/2K, up to 10 references), "seedream-5.0-pro", "krea-3" (Krea 3: 1K/2K, up to 4 references, faithful edits), "krea-2-large", "krea-2-medium". ' +
-              "Use these exact ids — do not invent variants like gpt-image-2.0.",
+              "Use these exact ids — do not invent variants like gpt-image-2.0. Newer models may exist: " +
+              "call imageat_list_models for the live list when the user names a model not listed here.",
           ),
         quality: z
           .enum(["low", "medium", "high", "xhigh", "max"])
@@ -324,7 +375,8 @@ export async function createImageatServer(
               '"midjourney-v8" (Midjourney V8.2, image-to-video only: needs imageUrl, returns 4 × 5s clips per run). ' +
               '"kling4" (Kling 4.0: text, image, first/last-frame or up to 10 reference images; 3s–30s, 720p/1080p), ' +
               '"gemini-omni-12" (Google Gemini Omni Flash 1.2: text, image, first/last-frame or up to 10 reference images; 3s–15s, 360p/720p/1080p/4k, 16:9 or 9:16, native audio), ' +
-              "Use these exact ids — do not invent variants like seedance-2.5 or flux-3.",
+              "Use these exact ids — do not invent variants like seedance-2.5 or flux-3. Newer models may exist: " +
+              "call imageat_list_models for the live list when the user names a model not listed here.",
           ),
         aspectRatio: z.string().optional(),
         duration: z
@@ -476,6 +528,28 @@ export async function createImageatServer(
       },
       async getTask(_args: unknown, extra: any) { return await extra.taskStore.getTask(extra.taskId); },
       async getTaskResult(_args: unknown, extra: any) { return await extra.taskStore.getTaskResult(extra.taskId); },
+    },
+  );
+
+  server.registerTool(
+    "imageat_list_models",
+    {
+      title: "List Models",
+      description:
+        "List every image and video model id imageat currently serves, newest first, with prices. " +
+        "Call it when the user asks which models exist, or names a model (e.g. a new version) that the " +
+        "generate tools' descriptions don't mention — the live list is always more current than those descriptions.",
+      inputSchema: {
+        type: z.enum(["image", "video", "all"]).optional().describe('Filter by output type. Default "all".'),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ type }) => {
+      try {
+        return ok(renderModelCatalog(await fetchModelCatalog(client, type ?? "all"), true));
+      } catch (e) {
+        return fail(e instanceof ImageATError ? e.message : String(e));
+      }
     },
   );
 
