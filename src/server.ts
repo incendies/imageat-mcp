@@ -21,7 +21,8 @@ interface EditFeature {
   id: string;
   name: string;
   credits: number;
-  endpoint?: string;
+  /** What the feature does, when to pick it and which inputs it needs (lib/edit-feature-descriptions.ts in the web app). */
+  description?: string;
 }
 
 /** Wrap a tool handler so API errors become readable MCP error results instead of crashes. */
@@ -874,15 +875,17 @@ export async function createImageatServer(
         toolName,
         {
           title: f.name,
-          description: `${f.name} (≈${f.credits} credits). Edit an image via ImageAT's ${f.id} tool.`,
+          description: f.description
+            ? `${f.name}: ${f.description} ≈${f.credits} credits per image.`
+            : `${f.name} (≈${f.credits} credits). Edit an image via ImageAT's ${f.id} tool.`,
           inputSchema: {
             imageUrl: z.string().describe("Image to edit: base64 data URL or http(s) URL."),
-            prompt: z.string().optional().describe("Edit instruction, where the feature uses one."),
-            maskUrl: z.string().optional().describe("Mask image (for eraser/inpaint features)."),
+            prompt: z.string().optional().describe("Edit instruction or new background, where the tool description says it needs one."),
+            maskUrl: z.string().optional().describe("Mask image, white = area to change. Required by the eraser and inpaint tools."),
             options: z
               .record(z.any())
               .optional()
-              .describe("Feature-specific options (see ImageAT docs)."),
+              .describe("Tool-specific options named in the tool description."),
           },
           outputSchema: generationOutputSchema,
           annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
