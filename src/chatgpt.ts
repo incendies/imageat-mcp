@@ -283,13 +283,14 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
               "a start image into 4 five-second clips (image-to-video only). " +
               '"kling4" (Kling 4.0) for the newest Kling: 3–30s at 720p/1080p from text, a start image or first/last frames. ' +
               '"gemini-omni-12" (Google Gemini Omni Flash 1.2) for 3–15s with native audio up to 4K, 16:9 or 9:16. ' +
+              '"happy-wan" (HappyWan Black Falcon, also "black-falcon") for the longest takes: 2–45s up to 1080p with native audio from text, a start image or first/last frames. ' +
               "New models are added often: when the user names a model not listed here, call imageat_list_models and use its exact id.",
           ),
         aspectRatio: z.enum(["16:9", "9:16", "1:1"]).optional(),
         duration: z
           .string()
           .optional()
-          .describe('Length like "8s". Supported values vary: "veo"/"veo-lite" take 4s, 6s or 8s; "seedance25"/"seedance25-flash" 4s–30s; "wan3" 2s–30s; "kling4" 3s–30s; "gemini-omni-12" 3s–15s; "flux3-max" 5s–20s.'),
+          .describe('Length like "8s". Supported values vary: "veo"/"veo-lite" take 4s, 6s or 8s; "seedance25"/"seedance25-flash" 4s–30s; "wan3" 2s–30s; "happy-wan" 2s–45s; "kling4" 3s–30s; "gemini-omni-12" 3s–15s; "flux3-max" 5s–20s.'),
         resolution: z.string().optional().describe('e.g. "720p" or "1080p" (model-dependent). Higher costs more.'),
         generateAudio: z.boolean().optional().describe("Generate a soundtrack where the model supports it."),
         startImage: fileRef.optional(),

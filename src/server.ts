@@ -376,6 +376,7 @@ export async function createImageatServer(
               '"midjourney-v8" (Midjourney V8.2, image-to-video only: needs imageUrl, returns 4 × 5s clips per run). ' +
               '"kling4" (Kling 4.0: text, image, first/last-frame or up to 10 reference images; 3s–30s, 720p/1080p), ' +
               '"gemini-omni-12" (Google Gemini Omni Flash 1.2: text, image, first/last-frame or up to 10 reference images; 3s–15s, 360p/720p/1080p/4k, 16:9 or 9:16, native audio), ' +
+              '"happy-wan" (HappyWan Black Falcon, Alibaba\'s newest Wan, also accepted as "black-falcon": text, image, first/last-frame, reference images and audio; 2s–45s, 480p/720p/1080p, auto/21:9/16:9/4:3/1:1/3:4/9:16, native audio; the prompt must say how to use references, e.g. "Image 1 waves"), ' +
               "Use these exact ids — do not invent variants like seedance-2.5 or flux-3. Newer models may exist: " +
               "call imageat_list_models for the live list when the user names a model not listed here.",
           ),
@@ -384,7 +385,7 @@ export async function createImageatServer(
           .string()
           .optional()
           .describe(
-            'e.g. "8s". Supported lengths vary by model — "seedance25"/"seedance25-flash" and "kling4" take 3s/4s–30s, "wan3" 2s–30s, "flux3"/"flux3-max" 5s–20s, ' +
+            'e.g. "8s". Supported lengths vary by model — "seedance25"/"seedance25-flash" and "kling4" take 3s/4s–30s, "wan3" 2s–30s, "happy-wan" 2s–45s, "flux3"/"flux3-max" 5s–20s, ' +
               '"veo"/"veo-lite" only 4s, 6s or 8s.',
           ),
         resolution: z
@@ -392,7 +393,7 @@ export async function createImageatServer(
           .optional()
           .describe(
             'e.g. "720p", "1080p". Varies by model — "seedance25", "seedance25-flash" and "midjourney-v8" are 480p or 720p, ' +
-              '"flux3", "flux3-max" and "kling4" are 720p or 1080p, "wan3" is 480p, 720p or 1080p, "gemini-omni-12" 360p/720p/1080p/4k, "veo" also allows "4k".',
+              '"flux3", "flux3-max" and "kling4" are 720p or 1080p, "wan3" and "happy-wan" are 480p, 720p or 1080p, "gemini-omni-12" 360p/720p/1080p/4k, "veo" also allows "4k".',
           ),
         negativePrompt: z.string().optional(),
         generateAudio: z.boolean().optional(),
