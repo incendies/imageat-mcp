@@ -216,7 +216,7 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
             'Image model id. Default "nano-banana-pro" (best all-round, strong text rendering). Common ids: ' +
               '"gpt-image-2.6" (OpenAI GPT Image 2.6, newest; precise layouts and typography; outputFormat "gif" animates), ' +
               '"gpt-image-2.6-sunburst" (slower, finer detail), "gpt-image-2.5", "gpt-image-2", ' +
-              '"nano-banana-2.1" (newest Nano Banana), "nano-banana-2", "seedream-5.5" (cheapest, up to 10 references), ' +
+              '"nano-banana-3" (Google Nano Banana 3, newest and most precise; hex colors, named fonts, transparentBackground), "nano-banana-2.1", "nano-banana-2", "seedream-5.5" (cheapest, up to 10 references), ' +
               '"seedream-5.0-pro" (photoreal), "kling-image-4" (sharp 2K/4K photoreal, identity-consistent edits), ' +
               '"krea-3" or "krea-2-large" (aesthetic/stylized art), "midjourney-v8" (Midjourney V8.2, painterly; always 4 images, ~2 minutes). ' +
               "New models are added often: when the user names a model not listed here, call imageat_list_models and use its exact id.",
@@ -228,7 +228,7 @@ export function createChatGPTServer(client: ImageATClient, profile: AppProfile =
         transparentBackground: z
           .boolean()
           .optional()
-          .describe("gpt-image-2.5 / gpt-image-2.6 only: return a cut-out PNG with no background."),
+          .describe("gpt-image-2.5 / gpt-image-2.6 / nano-banana-3 only: return a cut-out PNG with no background."),
         outputFormat: z
           .enum(["png", "jpeg", "webp", "gif"])
           .optional()

@@ -251,7 +251,7 @@ export async function createImageatServer(
           .string()
           .optional()
           .describe(
-            'e.g. "1:1", "16:9", "9:16", "4:5". nano-banana-2.1 also takes "21:9", "4:1", "1:4", "8:1", "1:8" and "auto". ' +
+            'e.g. "1:1", "16:9", "9:16", "4:5". nano-banana-3 and nano-banana-2.1 also take "21:9", "4:1", "1:4", "8:1", "1:8" and "auto". ' +
               'midjourney-v8 takes 1:1, 9:16, 16:9, 4:3, 3:4, 2:3, 3:2, 9:21, 21:9 (others snap to the nearest).',
           ),
         resolution: z.enum(["1K", "2K", "4K"]).optional().describe('midjourney-v8: "1K", or "2K" for native 2K HD.'),
@@ -260,7 +260,7 @@ export async function createImageatServer(
           .string()
           .optional()
           .describe(
-            'Model id. One of: "nano-banana-pro" (default), "nano-banana-2.1" (Google\'s newest Nano Banana, up to 14 references), ' +
+            'Model id. One of: "nano-banana-pro" (default), "nano-banana-3" (Google\'s newest and most precise Nano Banana: up to 14 references, exact hex colors and named fonts, transparentBackground), "nano-banana-2.1" (up to 14 references), ' +
               '"nano-banana-2", "nano-banana", ' +
               '"gpt-image-2.6" (OpenAI GPT Image 2.6, Flare; can return an animated GIF), "gpt-image-2.6-sunburst" (slower, finer detail), ' +
               '"gpt-image-2.5", "gpt-image-2.5-sunburst", ' +
@@ -280,7 +280,7 @@ export async function createImageatServer(
         transparentBackground: z
           .boolean()
           .optional()
-          .describe("gpt-image-2.5 / gpt-image-2.6 only: return a cut-out PNG with no background."),
+          .describe("gpt-image-2.5 / gpt-image-2.6 / nano-banana-3 only: return a cut-out PNG with no background."),
         outputFormat: z
           .enum(["png", "jpeg", "webp", "gif"])
           .optional()
