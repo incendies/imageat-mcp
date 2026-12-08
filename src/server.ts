@@ -295,6 +295,14 @@ export async function createImageatServer(
           .array(z.string())
           .optional()
           .describe("Reference images as base64 data URLs or http(s) URLs for image-to-image."),
+        videoUrl: z
+          .string()
+          .url()
+          .optional()
+          .describe(
+            "nano-banana-3 only: public https URL of an MP4/MOV (max 60 s, 15 MB) to turn into a still — e.g. a thumbnail or key frame. " +
+              "Adds $0.0012 per video second; images may be added as extra references.",
+          ),
         stylize: z.number().int().min(0).max(1000).optional().describe("midjourney-v8 only: stylization strength, 0–1000."),
         chaos: z.number().int().min(0).max(100).optional().describe("midjourney-v8 only: variety across the 4 images, 0–100."),
         weird: z.number().int().min(0).max(3000).optional().describe("midjourney-v8 only: unconventional aesthetics, 0–3000."),
