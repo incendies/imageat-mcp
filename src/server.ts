@@ -382,6 +382,7 @@ export async function createImageatServer(
               '"flux3-max" (FLUX 3 Max: text, image or first/last-frame; 5s–20s, 720p/1080p, native audio, follows prompts closely), ' +
               '"wan3" (Wan 3.0: text, image, first/last-frame or up to 10 reference images; 2s–30s, 480p/720p/1080p, native audio), ' +
               '"midjourney-v8" (Midjourney V8.2, image-to-video only: needs imageUrl, returns 4 × 5s clips per run). ' +
+              '"kling45" (Kling 4.5, the newest Kling: text, image or first/last-frame; 3s–45s, 480p draft or 1080p, auto/21:9/16:9/4:3/1:1/3:4/9:16, native audio always on; a finished 480p draft can be rendered at 1080p with draftTaskId), ' +
               '"kling4" (Kling 4.0: text, image, first/last-frame or up to 10 reference images; 3s–30s, 720p/1080p), ' +
               '"gemini-omni-12" (Google Gemini Omni Flash 1.2: text, image, first/last-frame or up to 10 reference images; 3s–15s, 360p/720p/1080p/4k, 16:9 or 9:16, native audio), ' +
               '"happy-wan" (HappyWan Black Falcon, Alibaba\'s newest Wan, also accepted as "black-falcon": text, image, first/last-frame, reference images and audio; 2s–45s, 480p/720p/1080p, auto/21:9/16:9/4:3/1:1/3:4/9:16, native audio; the prompt must say how to use references, e.g. "Image 1 waves"), ' +
@@ -393,7 +394,7 @@ export async function createImageatServer(
           .string()
           .optional()
           .describe(
-            'e.g. "8s". Supported lengths vary by model — "seedance25"/"seedance25-flash" and "kling4" take 3s/4s–30s, "wan3" 2s–30s, "happy-wan" 2s–45s, "flux3"/"flux3-max" 5s–20s, ' +
+            'e.g. "8s". Supported lengths vary by model — "seedance25"/"seedance25-flash" and "kling4" take 3s/4s–30s, "wan3" 2s–30s, "happy-wan" 2s–45s, "kling45" 3s–45s, "flux3"/"flux3-max" 5s–20s, ' +
               '"veo"/"veo-lite" only 4s, 6s or 8s.',
           ),
         resolution: z
@@ -401,11 +402,17 @@ export async function createImageatServer(
           .optional()
           .describe(
             'e.g. "720p", "1080p". Varies by model — "seedance25", "seedance25-flash" and "midjourney-v8" are 480p or 720p, ' +
-              '"flux3", "flux3-max" and "kling4" are 720p or 1080p, "wan3" and "happy-wan" are 480p, 720p or 1080p, "gemini-omni-12" 360p/720p/1080p/4k, "veo" also allows "4k".',
+              '"flux3", "flux3-max" and "kling4" are 720p or 1080p, "wan3" and "happy-wan" are 480p, 720p or 1080p, "kling45" is 480p (draft) or 1080p, "gemini-omni-12" 360p/720p/1080p/4k, "veo" also allows "4k".',
           ),
         negativePrompt: z.string().optional(),
         generateAudio: z.boolean().optional(),
         imageUrl: z.string().optional().describe("Starting image URL for image-to-video (required for midjourney-v8)."),
+        draftTaskId: z
+          .string()
+          .optional()
+          .describe(
+            '"kling45" only: the task ID of a finished 480p kling45 video made in the last 14 days. Renders that same video at 1080p, billed at the 1080p rate for its length. Send the same prompt; other settings are ignored.',
+          ),
         motion: z.enum(["low", "high"]).optional().describe("midjourney-v8 only: amount of motion."),
         referenceImageUrls: z
           .array(z.string())
