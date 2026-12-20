@@ -1,5 +1,7 @@
 # @imageat/mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-incendies-imageat-mcp-83a676e8/badge.svg)](https://www.tensorblock.co/mcp/servers/github-incendies-imageat-mcp-83a676e8)
+
 Model Context Protocol (MCP) server for **ImageAT**. Gives any MCP client (Claude Desktop, Cursor,
 etc.) tools to generate images, generate video, and run ImageAT's image-edit features — billed
 against your ImageAT account.
